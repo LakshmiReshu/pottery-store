@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import './App.css'
 
 const products = [
@@ -7,6 +8,8 @@ const products = [
 ]
 
 function App() {
+  const [bagCount, setBagCount] = useState(0)
+
   return (
     <main className="storefront">
       <div className="announcement">Small-batch pottery, made slowly by hand</div>
@@ -18,7 +21,7 @@ function App() {
           <a href="#story">Our story</a>
           <a href="#footer">Contact</a>
         </nav>
-        <a className="bag-link" href="#collection">Your bag <span>0</span></a>
+        <a className="bag-link" href="#collection">Your bag <span>{bagCount}</span></a>
       </header>
 
       <section className="hero" id="top">
@@ -53,6 +56,9 @@ function App() {
                 <span className="product-stamp">made<br />by hand</span>
               </div>
               <div className="product-info"><div><h3>{product.name}</h3><p>{product.type}</p></div><strong>{product.price}</strong></div>
+              <button className="add-button" type="button" onClick={() => setBagCount((count) => count + 1)}>
+                Add to bag <span aria-hidden="true">+</span>
+              </button>
             </article>
           ))}
         </div>
