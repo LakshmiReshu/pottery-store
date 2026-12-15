@@ -1,14 +1,46 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import './App.css'
 
 const products = [
-  { name: 'Sunrise mug', type: 'Hand-thrown stoneware', price: '₹850', shape: 'mug', tone: 'clay' },
-  { name: 'Everyday bowl', type: 'Glazed in a soft sea green', price: '₹1,200', shape: 'bowl', tone: 'sage' },
-  { name: 'Little bud vase', type: 'Made for a single stem', price: '₹950', shape: 'vase', tone: 'sand' },
+  { name: 'Show Vase', type: 'Hand-thrown stoneware', price: '₹850', priceValue: 850, shape: 'mug', tone: 'clay' },
+  { name: 'Everyday bowl', type: 'Glazed in a soft sea green', price: '₹1,200', priceValue: 1200, shape: 'bowl', tone: 'sage' },
+  { name: 'Little bud vase', type: 'Made for a single stem', price: '₹950', priceValue: 950, shape: 'vase', tone: 'sand' },
 ]
 
+type Product = (typeof products)[number]
+type CartItem = { name: string; price: string; priceValue: number; quantity: number }
+
 function App() {
-  const [bagCount, setBagCount] = useState(0)
+  const [cart, setCart] = useState<CartItem[]>([])
+  const [enquirySent, setEnquirySent] = useState(false)
+
+  function addToBag(product: Product) {
+    setCart((currentCart) => {
+      const existingItem = currentCart.find((item) => item.name === product.name)
+      if (existingItem) {
+        return currentCart.map((item) =>
+          item.name === product.name ? { ...item, quantity: item.quantity + 1 } : item,
+        )
+      }
+      return [...currentCart, { name: product.name, price: product.price, priceValue: product.priceValue, quantity: 1 }]
+    })
+  }
+
+  function changeQuantity(productName: string, change: number) {
+    setCart((currentCart) =>
+      currentCart
+        .map((item) => item.name === productName ? { ...item, quantity: item.quantity + change } : item)
+        .filter((item) => item.quantity > 0),
+    )
+  }
+
+  const bagCount = cart.reduce((total, item) => total + item.quantity, 0)
+  const subtotal = cart.reduce((total, item) => total + item.priceValue * item.quantity, 0)
+
+  function submitEnquiry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setEnquirySent(true)
+  }
 
   return (
     <main className="storefront">
@@ -21,7 +53,7 @@ function App() {
           <a href="#story">Our story</a>
           <a href="#footer">Contact</a>
         </nav>
-        <a className="bag-link" href="#collection">Your bag <span>{bagCount}</span></a>
+        <a className="bag-link" href="#bag">Your bag <span>{bagCount}</span></a>
       </header>
 
       <section className="hero" id="top">
@@ -56,12 +88,39 @@ function App() {
                 <span className="product-stamp">made<br />by hand</span>
               </div>
               <div className="product-info"><div><h3>{product.name}</h3><p>{product.type}</p></div><strong>{product.price}</strong></div>
-              <button className="add-button" type="button" onClick={() => setBagCount((count) => count + 1)}>
+              <button className="add-button" type="button" onClick={() => addToBag(product)}>
                 Add to bag <span aria-hidden="true">+</span>
               </button>
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="bag-section" id="bag">
+        <div className="section-heading">
+          <div><p className="eyebrow">Your selections</p><h2>Your bag <span className="bag-total-count">({bagCount})</span></h2></div>
+        </div>
+        {cart.length === 0 ? (
+          <p className="empty-bag">Your bag is empty for now. Add a handmade piece from the collection above.</p>
+        ) : (
+          <>
+            <div className="cart-list">
+              {cart.map((item) => (
+                <div className="cart-row" key={item.name}>
+                  <div><h3>{item.name}</h3><p>{item.price} each</p></div>
+                  <div className="quantity-control" aria-label={`Quantity of ${item.name}`}>
+                    <button type="button" onClick={() => changeQuantity(item.name, -1)} aria-label={`Remove one ${item.name}`}>−</button>
+                    <span>{item.quantity}</span>
+                    <button type="button" onClick={() => changeQuantity(item.name, 1)} aria-label={`Add one ${item.name}`}>+</button>
+                  </div>
+                  <strong>₹{(item.priceValue * item.quantity).toLocaleString('en-IN')}</strong>
+                </div>
+              ))}
+            </div>
+            <div className="subtotal-row"><span>Subtotal</span><strong>₹{subtotal.toLocaleString('en-IN')}</strong></div>
+            <p className="shipping-note">Delivery charges can be confirmed when you enquire.</p>
+          </>
+        )}
       </section>
 
       <section className="story" id="story">
@@ -70,7 +129,24 @@ function App() {
         <p className="story-copy">Each piece begins as a lump of clay and passes through many patient hands. Small variations in shape and glaze are part of its story—and part of what makes it yours.</p>
       </section>
 
-      <footer id="footer"><a className="wordmark" href="#top">clay house<span>®</span></a><p>Made with care, in small batches.</p><a className="text-link" href="mailto:hello@clayhouse.example">Get in touch ↗</a></footer>
+      <section className="enquiry-section" id="enquiry">
+        <div className="enquiry-intro">
+          <p className="eyebrow">Questions or custom pieces?</p>
+          <h2>Let’s talk<br /><em>about pottery.</em></h2>
+          <p>Send an enquiry about a piece, a custom order, or anything else. We’ll get back to you soon.</p>
+        </div>
+        <form className="enquiry-form" onSubmit={submitEnquiry} onChange={() => setEnquirySent(false)}>
+          <label>Your name<input name="name" type="text" placeholder="Name" required /></label>
+          <label>Phone or WhatsApp<input name="phone" type="tel" placeholder="Your number" required /></label>
+          <label>Email <span>(optional)</span><input name="email" type="email" placeholder="you@example.com" /></label>
+          <label>Your message<textarea name="message" rows={3} placeholder="Tell us what you have in mind…" required /></label>
+          <button className="primary-button" type="submit">Send enquiry <span aria-hidden="true">↗</span></button>
+          {enquirySent && <p className="form-success" role="status">Thanks! Your enquiry is ready. We’ll connect this form to the shop backend next.</p>}
+          <p className="form-demo-note">Demo form: your message is not sent or saved yet.</p>
+        </form>
+      </section>
+
+      <footer id="footer"><a className="wordmark" href="#top">clay house<span>®</span></a><p>Made with care, in small batches.</p><a className="text-link" href="#enquiry">Get in touch ↗</a></footer>
     </main>
   )
 }
