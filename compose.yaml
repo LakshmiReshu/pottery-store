@@ -1,0 +1,15 @@
+services:
+  pottery-db:
+    image: postgres:17
+    container_name: pottery-postgres
+    environment:
+      POSTGRES_DB: pottery_store
+      POSTGRES_USER: pottery_user
+      POSTGRES_PASSWORD: pottery_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pottery_data:/var/lib/postgresql/data
+
+volumes:
+  pottery_data:

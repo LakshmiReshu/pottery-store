@@ -1,18 +1,53 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import './App.css'
 
-const products = [
-  { name: 'Show Vase', type: 'Hand-thrown stoneware', price: '₹850', priceValue: 850, shape: 'mug', tone: 'clay' },
-  { name: 'Everyday bowl', type: 'Glazed in a soft sea green', price: '₹1,200', priceValue: 1200, shape: 'bowl', tone: 'sage' },
-  { name: 'Little bud vase', type: 'Made for a single stem', price: '₹950', priceValue: 950, shape: 'vase', tone: 'sand' },
-]
+type ApiProduct = {
+  id: number
+  name: string
+  description: string
+  price: number
+  shape: string
+  tone: string
+}
 
-type Product = (typeof products)[number]
+type Product = {
+  id: number
+  name: string
+  type: string
+  price: string
+  priceValue: number
+  shape: string
+  tone: string
+}
+
 type CartItem = { name: string; price: string; priceValue: number; quantity: number }
 
 function App() {
+  const [products, setProducts] = useState<Product[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
   const [enquirySent, setEnquirySent] = useState(false)
+  const [enquirySubmitting, setEnquirySubmitting] = useState(false)
+  const [enquiryError, setEnquiryError] = useState('')
+
+
+  useEffect(() => {
+    fetch('http://localhost:8080/api/products')
+      .then((response) => response.json() as Promise<ApiProduct[]>)
+      .then((apiProducts) => {
+        setProducts(
+          apiProducts.map((product) => ({
+            id: product.id,
+            name: product.name,
+            type: product.description,
+            price: `₹${product.price.toLocaleString('en-IN')}`,
+            priceValue: product.price,
+            shape: product.shape,
+            tone: product.tone,
+          })),
+        )
+      })
+      .catch((error) => console.error('Could not load pottery products:', error))
+  }, [])
 
   function addToBag(product: Product) {
     setCart((currentCart) => {
@@ -37,9 +72,40 @@ function App() {
   const bagCount = cart.reduce((total, item) => total + item.quantity, 0)
   const subtotal = cart.reduce((total, item) => total + item.priceValue * item.quantity, 0)
 
-  function submitEnquiry(event: FormEvent<HTMLFormElement>) {
+  async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setEnquirySent(true)
+
+    const form = event.currentTarget
+    const formData = new FormData(form)
+
+    const enquiry = {
+      name: String(formData.get('name') ?? ''),
+      phone: String(formData.get('phone') ?? ''),
+      email: String(formData.get('email') ?? '') || null,
+      message: String(formData.get('message') ?? ''),
+    }
+
+    setEnquirySubmitting(true)
+    setEnquiryError('')
+
+    try {
+      const response = await fetch('http://localhost:8080/api/enquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(enquiry),
+      })
+
+      if (!response.ok) {
+        throw new Error('The server could not save the enquiry')
+      }
+
+      setEnquirySent(true)
+      form.reset()
+    } catch {
+      setEnquiryError('Could not send your enquiry. Please try again.')
+    } finally {
+      setEnquirySubmitting(false)
+    }
   }
 
   return (
@@ -135,14 +201,23 @@ function App() {
           <h2>Let’s talk<br /><em>about pottery.</em></h2>
           <p>Send an enquiry about a piece, a custom order, or anything else. We’ll get back to you soon.</p>
         </div>
-        <form className="enquiry-form" onSubmit={submitEnquiry} onChange={() => setEnquirySent(false)}>
+        <form className="enquiry-form" onSubmit={submitEnquiry} onChange={() => {
+          setEnquirySent(false)
+          setEnquiryError('')
+        }}>
           <label>Your name<input name="name" type="text" placeholder="Name" required /></label>
           <label>Phone or WhatsApp<input name="phone" type="tel" placeholder="Your number" required /></label>
           <label>Email <span>(optional)</span><input name="email" type="email" placeholder="you@example.com" /></label>
           <label>Your message<textarea name="message" rows={3} placeholder="Tell us what you have in mind…" required /></label>
-          <button className="primary-button" type="submit">Send enquiry <span aria-hidden="true">↗</span></button>
-          {enquirySent && <p className="form-success" role="status">Thanks! Your enquiry is ready. We’ll connect this form to the shop backend next.</p>}
-          <p className="form-demo-note">Demo form: your message is not sent or saved yet.</p>
+          <button className="primary-button" type="submit" disabled={enquirySubmitting}>
+            {enquirySubmitting ? 'Sending…' : 'Send enquiry'}
+            <span aria-hidden="true">↗</span>
+          </button>          {enquiryError && <p role="alert">{enquiryError}</p>}
+          {enquirySent && (
+            <p className="form-success" role="status">
+              Thanks! Your enquiry has been sent and saved.
+            </p>
+          )}
         </form>
       </section>
 
