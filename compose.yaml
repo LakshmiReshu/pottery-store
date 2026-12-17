@@ -30,5 +30,16 @@ services:
       pottery-db:
         condition: service_healthy
 
+  pottery-web:
+    build:
+      context: .
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+    container_name: pottery-web
+    ports:
+      - "5174:80"
+    depends_on:
+      - pottery-api
+
 volumes:
   pottery_data:
