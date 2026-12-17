@@ -10,6 +10,25 @@ services:
       - "5432:5432"
     volumes:
       - pottery_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pottery-api:
+    build:
+      context: ./backend/pottery-api
+    container_name: pottery-api
+    environment:
+      DB_URL: jdbc:postgresql://pottery-db:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      pottery-db:
+        condition: service_healthy
 
 volumes:
   pottery_data:
