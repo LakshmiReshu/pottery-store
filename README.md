@@ -1,75 +1,73 @@
-# React + TypeScript + Vite
+# Clay House Pottery Store
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack storefront for a small, offline pottery business.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Displays pottery products loaded from the backend API.
+- Shows product details and prices.
+- Lets customers add products to a shopping bag.
+- Accepts customer enquiries and saves them to the database.
+- Runs PostgreSQL locally with Docker Compose.
 
-## React Compiler
+## Technology stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Backend:** Java 25, Spring Boot, Spring Data JPA
+- **Database:** PostgreSQL
+- **Frontend:** React, TypeScript, Vite
+- **Local environment:** Docker Compose
 
-## Expanding the ESLint configuration
+## How the app works
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```text
+React storefront → Spring Boot REST API → PostgreSQL
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+The product catalog is available at `GET /api/products`. Enquiries are submitted to `POST /api/enquiries`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Run locally on Windows
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Start each part in a separate terminal.
 
+### 1. Start PostgreSQL
+
+From the project root (`pottery-store`), run:
+
+```powershell
+docker compose up -d
 ```
+
+### 2. Start the backend
+
+Open another terminal and run:
+
+```powershell
+cd backend/pottery-api
+$env:JAVA_TOOL_OPTIONS="-Duser.timezone=Asia/Kolkata"
+.\mvnw.cmd spring-boot:run
+```
+
+The API runs at `http://localhost:8080`.
+
+### 3. Start the frontend
+
+Open a third terminal in the project root and run:
+
+```powershell
+npm install
+npm run dev
+```
+
+Open the local address Vite prints, usually `http://localhost:5173`.
+
+## API endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Check that the backend is running |
+| `GET` | `/api/products` | Get the pottery catalog |
+| `POST` | `/api/enquiries` | Save a customer enquiry |
+
+## Current scope
+
+This is a learning project that currently runs locally. The shopping bag is held in the browser; checkout and payments are not implemented.
