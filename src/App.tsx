@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import './App.css'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
 type ApiProduct = {
   id: number
@@ -31,7 +32,7 @@ function App() {
 
 
   useEffect(() => {
-    fetch('http://localhost:8080/api/products')
+    fetch(`${API_BASE_URL}/api/products`)
       .then((response) => response.json() as Promise<ApiProduct[]>)
       .then((apiProducts) => {
         setProducts(
@@ -89,7 +90,7 @@ function App() {
     setEnquiryError('')
 
     try {
-      const response = await fetch('http://localhost:8080/api/enquiries', {
+      const response = await fetch(`${API_BASE_URL}/api/enquiries`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(enquiry),
